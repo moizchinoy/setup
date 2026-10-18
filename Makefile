@@ -1,4 +1,4 @@
-.PHONY: build create run rm clean rebuild
+.PHONY: build create create-ssh run run-tmux rm clean rebuild
 
 .DEFAULT_GOAL := help
 
@@ -7,22 +7,28 @@ help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 # Variables for easy updates
-IMAGE_NAME = u
-CONTAINER_NAME = u
+iname = pristine
+name = robin-hood
 
-build: ## Build the image
-	podman build -t $(IMAGE_NAME) .
+build: ## Build image [iname=pristine]
+	podman build -t $(iname) .
 
-create: ## Create and start the container in the background
-	podman run -itd --name $(CONTAINER_NAME) $(IMAGE_NAME)
+create: ## Start container [name=robin-hood] [iname=pristine]
+	podman run -itd --hostname $(name) --name $(name) $(iname)
 
-run: ## Jump into the existing container with tmux
-	podman exec -it $(CONTAINER_NAME) tmux
+create-ssh: ## Start container with host SSH keys [name=robin-hood] [iname=pristine]
+	podman run -itd --hostname $(name) -v "$$SSH_AUTH_SOCK:$$SSH_AUTH_SOCK:Z" -e SSH_AUTH_SOCK="$$SSH_AUTH_SOCK" --name $(name) $(iname)
 
-rm: ## Force remove the container
-	podman rm -f $(CONTAINER_NAME)
+run: ## Open bash shell inside container [name=robin-hood]
+	podman exec -it $(name) bash
 
-clean: rm ## Clean up both container and image
-	podman rmi $(IMAGE_NAME)
+run-tmux: ## Open tmux session inside container [name=robin-hood]
+	podman exec -it $(name) tmux attach-session -t main || podman exec -it $(name) tmux new-session -s main
+
+rm: ## Stop and delete container [name=robin-hood]
+	podman rm -f $(name)
+
+clean: rm ## Remove container and delete image [name=robin-hood] [iname=pristine]
+	podman rmi $(iname)
 
 rebuild: clean build create ## Full reset: wipe everything and start fresh

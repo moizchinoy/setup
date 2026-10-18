@@ -120,6 +120,6 @@ prompt_emojis=(⛽ 🚚 🚍 🚕 ⛵ 🚂 🚁 🚜 🐴 🐑 🐫 🐮 ⏰ �
 if [ "$emoji" = '' ]; then
 	export emoji=${prompt_emojis[$(($RANDOM % ${#prompt_emojis[@]}))]} 
 fi
-PS1='\w $emoji '
+PS1='\h: \w $emoji '
 
 alias cal='ncal -bM'
