@@ -13,7 +13,13 @@ DEFAULT_SESSION = "backend"
 TMUX_CONFIG: dict[str, dict[str, Any]] = {
     "backend": {
         "windows": [
-            {"name": "editor", "cmd": "cd ~/launcher"},
+            {
+                "name": "editor",
+                "cmd": "cd ~/launcher",
+                "panes": [
+                    { "cmd": "cd ~/launcher/runner", }
+                ]
+            },
             {"name": "server", "cmd": "cd ~/learning"},
         ],
     },
@@ -100,9 +106,10 @@ def prune_sessions() -> None:
 def create_window(
     session_name: str, win: dict[str, Any], is_new_session: bool = False
 ) -> None:
-    """Create a session's first window or append a new window, then run its command."""
+    """Create a session's first window or append a new window, then run its commands."""
     win_name = win["name"]
     win_cmd = win.get("cmd")
+    target = f"={session_name}:={win_name}"
 
     if is_new_session:
         run_tmux(["new-session", "-d", "-s", session_name, "-n", win_name])
@@ -110,8 +117,12 @@ def create_window(
         run_tmux(["new-window", "-d", "-t", f"={session_name}", "-n", win_name])
 
     if win_cmd:
-        target = f"={session_name}:={win_name}"
         run_tmux(["send-keys", "-t", target, win_cmd, "C-m"])
+
+    for pane in win.get("panes", []):
+        run_tmux(["split-window", "-v", "-t", target])
+        if pane_cmd := pane.get("cmd"):
+            run_tmux(["send-keys", "-t", target, pane_cmd, "C-m"])
 
 
 def setup_session(session_name: str, config: dict[str, Any]) -> None:
